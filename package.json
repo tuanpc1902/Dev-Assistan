@@ -1,0 +1,10 @@
+{
+  "name": "nex-dev-assistant",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension for Jira context, Git commands and AI-assisted engineering",
+  "scripts": {
+    "test": "node --test"
+  }
+}

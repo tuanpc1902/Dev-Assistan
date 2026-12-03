@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Sindri Dev Assistant</title>
+  <link rel="stylesheet" href="../styles/app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <img class="brand-mark" src="../assets/sindri-mark.png" alt="Sindri">
+        <div><div class="brand-name">Sindri Dev Assistant</div><div class="brand-caption">Developer workspace</div></div>
+      </div>
+      <button class="icon-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">◐</button>
+    </header>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <button class="nav-tab active" data-tab="issue" type="button">Issue</button>
+      <button class="nav-tab" data-tab="git" type="button">Git</button>
+      <button class="nav-tab" data-tab="development" type="button">Development</button>
+      <button class="nav-tab" data-tab="ai" type="button">AI Assistant</button>
+      <button class="nav-tab" data-tab="settings" type="button">Settings</button>
+    </nav>
+
+    <main>
+      <section class="tab-panel active" id="tab-issue">
+        <section class="section-heading">
+          <div><p class="eyebrow">JIRA INTEGRATION</p><h1>Issue context</h1></div>
+          <button class="button button-secondary" id="refresh-button" type="button">↻ Refresh</button>
+        </section>
+        <section id="state-card" class="state-card" aria-live="polite">
+          <div class="state-icon" id="state-icon">↗</div>
+          <div><h2 id="state-title">Waiting for Jira issue</h2><p id="state-message">Open a Jira issue in the active tab to load its context.</p></div>
+        </section>
+        <section id="issue-content" class="issue-content hidden">
+          <div class="issue-topline"><a id="issue-key" class="issue-key" href="#" target="_blank" rel="noreferrer">ISSUE-KEY</a><span id="issue-type" class="pill">Issue type</span></div>
+          <h2 id="issue-summary" class="issue-summary"></h2>
+          <div class="metadata-grid">
+            <div class="metadata-item"><span class="field-label">Status</span><strong id="issue-status">—</strong></div>
+            <div class="metadata-item"><span class="field-label">Priority</span><strong id="issue-priority">—</strong></div>
+            <div class="metadata-item"><span class="field-label">Assignee</span><strong id="issue-assignee">—</strong></div>
+            <div class="metadata-item"><span class="field-label">Reporter</span><strong id="issue-reporter">—</strong></div>
+          </div>
+          <section class="detail-section"><div class="detail-heading"><h3>Description</h3><span class="field-label">From Jira page</span></div><div id="issue-description" class="description-content">No description found.</div></section>
+          <section class="detail-section"><h3>Labels</h3><div id="issue-labels" class="labels-list"><span class="muted">No labels</span></div></section><section class="detail-section"><h3>Acceptance Criteria</h3><div id="issue-acceptance" class="description-content">Not detected.</div></section><section class="detail-section"><h3>Components</h3><div id="issue-components" class="labels-list"></div></section><details class="detail-section diagnostics-section"><summary>Extraction diagnostics & custom fields</summary><div id="issue-diagnostics" class="diagnostics-list"></div></details>
+          <div class="issue-actions">
+            <button class="button button-primary" id="copy-json-button" type="button">Copy issue context</button>
+            <button class="button button-secondary" id="open-issue-button" type="button">Open in Jira ↗</button>
+            <button class="button button-secondary" id="go-git-button" type="button">Generate Git commands</button>
+          </div>
+          <p class="extraction-note" id="extraction-note"></p>
+        </section>
+      </section>
+
+      <section class="tab-panel" id="tab-git">
+        <section class="section-heading"><div><p class="eyebrow">DEVELOPER WORKFLOW</p><h1>Git Assistant</h1></div></section>
+        <section class="state-card compact-state" id="git-empty"><div class="state-icon">⌘</div><div><h2>Jira context required</h2><p>Open a Jira issue first. Generated commands will use its key and summary.</p></div></section>
+        <section id="git-workspace" class="workspace-card hidden">
+          <div class="context-strip"><strong id="git-issue-key">ISSUE-KEY</strong><span id="git-issue-summary"></span></div>
+          <section class="git-control-section">
+            <div class="detail-heading"><h3>Local Git Control</h3><span id="git-host-status" class="pill">Checking host…</span></div>
+            <p class="help-text">Select a local repository using the Windows folder picker.</p>
+            <button class="button button-secondary full-width" id="select-repository-button" type="button">Choose local repository</button>
+            <div id="git-repository-path" class="repository-path muted">No repository selected</div>
+            <button class="button button-secondary full-width" id="refresh-repository-button" type="button" disabled>Refresh branches</button>
+            <label class="field">Create from branch<select id="git-base-branch" disabled><option value="">Choose repository first</option></select></label>
+            <div class="form-grid"><label class="field">Branch type<select id="git-branch-type"><option value="feature">feature → feat</option><option value="hotfix">hotfix → hotfix</option></select></label><label class="field">Component<input id="git-component" maxlength="40" placeholder="e.g. partner-auth"></label></div>
+            <div class="message-preview"><span class="field-label">Commit message preview</span><code id="git-message-preview">feat(component): [ISSUE-KEY] Summary</code><button class="copy-small" id="copy-git-message-button" type="button">Copy message</button></div>
+            <button class="button button-primary full-width" id="create-local-branch-button" type="button" disabled>Create branch in repository</button>
+            <div id="git-control-status" class="inline-status" aria-live="polite"></div>
+            <p class="security-note">Fetches origin before branching. Requires a clean working tree. Does not stash, reset or discard changes.</p>
+          </section>
+          <div class="form-grid"><label class="field">Commit type<select id="git-type"><option value="feature">feature</option><option value="fix">fix</option><option value="hotfix">hotfix</option><option value="refactor">refactor</option><option value="chore">chore</option><option value="docs">docs</option><option value="test">test</option></select></label><label class="field">Scope (optional)<input id="git-scope" type="text" maxlength="40" placeholder="e.g. auth, export"></label></div>
+          <label class="field">Shell target<select id="git-shell"><option value="powershell">PowerShell</option><option value="bash">Bash / zsh</option><option value="cmd">Windows CMD</option></select></label>
+          <div id="git-safety-warning" class="inline-error hidden" role="alert"></div>
+          <button class="button button-primary full-width" id="generate-git-button" type="button">Generate commands</button>
+          <div id="git-results" class="command-list hidden">
+            <div class="command-item"><div class="command-label">Branch name</div><code id="git-branch"></code><button class="copy-small" data-copy="git-branch" type="button">Copy</button></div>
+            <div class="command-item"><div class="command-label">Create branch</div><code id="git-checkout"></code><button class="copy-small" data-copy="git-checkout" type="button">Copy</button></div>
+            <div class="command-item"><div class="command-label">Commit message</div><code id="git-commit"></code><button class="copy-small" data-copy="git-commit" type="button">Copy</button></div>
+            <div class="command-item"><div class="command-label">Commit command</div><code id="git-commit-command"></code><button class="copy-small" data-copy="git-commit-command" type="button">Copy</button></div>
+            <div class="command-item"><div class="command-label">Push branch</div><code id="git-push"></code><button class="copy-small" data-copy="git-push" type="button">Copy</button></div>
+            <button class="button button-secondary full-width" id="copy-all-git-button" type="button">Copy all commands</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="tab-panel" id="tab-development">
+        <section class="section-heading"><div><p class="eyebrow">JIRA DEVELOPMENT</p><h1>Development</h1></div></section>
+        <section class="state-card compact-state" id="development-empty"><div class="state-icon">⌘</div><div><h2>Jira context required</h2><p>Open a Jira issue to view its Development section.</p></div></section>
+        <section id="development-workspace" class="workspace-card hidden">
+          <div class="context-strip"><strong id="development-issue-key">ISSUE-KEY</strong><span id="development-issue-summary"></span></div>
+          <div class="sub-tabs" role="tablist"><button class="sub-tab active" data-development-tab="commits" type="button">Commits</button><button class="sub-tab" data-development-tab="mergeRequests" type="button">MR</button><button class="sub-tab" data-development-tab="builds" type="button">Builds</button></div>
+          <div id="development-list" class="development-list"></div>
+          <section class="readiness-section"><div class="detail-heading"><h3>Release readiness</h3><span id="readiness-status" class="pill">Checking</span></div><div id="readiness-list" class="readiness-list"></div></section>
+        </section>
+      </section>
+
+      <section class="tab-panel" id="tab-ai">
+        <section class="section-heading"><div><p class="eyebrow">AI-POWERED ENGINEERING</p><h1>AI Assistant</h1></div></section>
+        <div class="ai-sub-tabs" role="tablist"><button class="sub-tab active" data-ai-tab="issue" type="button">Issue AI</button><button class="sub-tab" data-ai-tab="code" type="button">Code assistant</button><button class="sub-tab" data-ai-tab="comment" type="button">Review comment</button><button class="sub-tab" data-ai-tab="flag-config" type="button">Flag / Config</button></div>
+        <section class="state-card compact-state" id="ai-empty"><div class="state-icon">✦</div><div><h2>Jira context required for issue assistance</h2><p>Open a Jira issue for requirements analysis, implementation planning and MR generation. Review comment works independently.</p></div></section>
+        <section id="ai-workspace" class="workspace-card">
+          <div class="context-strip"><strong id="ai-issue-key">ISSUE-KEY</strong><span id="ai-issue-summary"></span></div>
+          <label class="field">What should AI help with?
+            <select id="ai-task">
+              <option value="analyze">Analyze requirements</option>
+              <option value="implementation">Create implementation plan</option>
+              <option value="testcases">Generate test scenarios</option>
+              <option value="review">Review requirements / find gaps</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label class="field hidden" id="ai-custom-task-field">Custom request<textarea id="ai-custom-task" rows="3" maxlength="2000" placeholder="Describe exactly what you want AI to help with..."></textarea></label>
+          <label class="field">Additional context (optional)<textarea id="ai-additional-context" rows="4" placeholder="Add technical constraints, stack details, code snippets or specific questions…"></textarea></label>
+          <button class="button button-primary full-width" id="generate-ai-button" type="button">Generate with AI</button>
+          <div id="ai-error" class="inline-error hidden" role="alert"></div>
+          <button class="button button-secondary full-width" id="generate-mr-button" type="button">Generate MR description</button>
+          <div id="mr-result" class="ai-result hidden"></div>
+          <section class="review-comment-section">
+            <div class="detail-heading"><h3>Review comment</h3><span class="field-label">Grammar · tone · clarity</span></div>
+            <textarea id="review-comment-input" class="field-input" rows="5" maxlength="5000" placeholder="Paste the comment you want to review..."></textarea>
+            <textarea id="review-comment-context" class="field-input review-comment-context" rows="3" maxlength="2000" placeholder="Additional context (optional): ticket intent, audience, technical constraints..."></textarea>
+            <label class="field"><span>Writing preset</span><select id="review-comment-preset" class="field-input">
+              <option value="professional">Professional</option><option value="concise">Concise</option><option value="collaborative">Collaborative</option><option value="firm">Firm but respectful</option><option value="technical">Technical and precise</option><option value="stakeholder">Stakeholder-friendly</option>
+            </select></label>
+            <button class="button button-secondary full-width" id="review-comment-button" type="button">Review comment with AI</button>
+            <div id="review-comment-error" class="inline-error hidden" role="alert"></div>
+            <div id="review-comment-result" class="ai-result hidden"></div>
+          </section>
+          <section id="ai-result-section" class="ai-result-section hidden">
+            <div class="detail-heading"><h3>AI response</h3><button class="copy-small" id="copy-ai-button" type="button">Copy response</button></div>
+            <div id="ai-result" class="ai-result"></div>
+          </section>
+        </section>
+        <section id="code-workspace" class="workspace-card hidden">
+          <div class="detail-heading"><div><h3>Code assistant</h3><span class="field-label">Review, improve, refactor and optimize</span></div></div>
+          <label class="field">What should AI do?
+            <select id="code-task"><option value="review-code">Review code</option><option value="explain-code">Explain code</option><option value="debug-code">Debug code</option><option value="generate-tests">Generate tests</option><option value="security-review">Security review</option><option value="improve-code">Improve code quality</option><option value="refactor-code">Refactor code</option><option value="optimize-code">Optimize performance</option><option value="document-code">Generate documentation</option><option value="convert-code">Convert language or framework</option></select>
+          </label>
+          <label class="field">Code or technical context<textarea id="code-input" class="code-input" rows="14" maxlength="20000" placeholder="Paste Java, React, TypeScript, SQL or other code here..."></textarea></label>
+          <label class="field">Additional context (optional)<textarea id="code-context" rows="3" maxlength="3000" placeholder="Expected behavior, constraints, database schema, performance target..." ></textarea></label>
+          <button class="button button-primary full-width" id="generate-code-button" type="button">Analyze code with AI</button>
+          <div id="code-error" class="inline-error hidden" role="alert"></div>
+          <div id="code-result-section" class="ai-result-section hidden"><div class="detail-heading"><h3>Code response</h3><button class="copy-small" id="copy-code-button" type="button">Copy response</button></div><div id="code-result" class="ai-result"></div></div>
+        </section>
+        <section id="flag-config-card" class="workspace-card flag-config-card">
+          <div class="detail-heading"><h3>Feature flag / Config key suggestion</h3><span class="field-label">Key design assistant</span></div>
+          <p class="muted">Generate a consistent key, value, description and environment rollout plan. This does not require Jira.</p>
+            <label class="field">Type<select id="flag-config-type"><option value="feature-flag" selected>Feature flag</option><option value="config-key">Config key</option></select></label>
+          <label class="field">Description (optional)<textarea id="flag-config-request" rows="4" maxlength="3000" placeholder="Add context if needed; otherwise leave empty and use the selected options."></textarea></label>
+          <div class="field environment-field"><span>Environments</span><div class="environment-options"><label><input type="checkbox" name="flag-config-env" value="DEV-ENV" checked><span><strong>DEV-ENV</strong><small>Development</small></span></label><label><input type="checkbox" name="flag-config-env" value="QAT-ENV" checked><span><strong>QAT-ENV</strong><small>QA testing</small></span></label><label><input type="checkbox" name="flag-config-env" value="STG-ENV" checked><span><strong>STG-ENV</strong><small>Staging</small></span></label><label><input type="checkbox" name="flag-config-env" value="IW"><span><strong>IW</strong><small>WLs portal</small></span></label><label><input type="checkbox" name="flag-config-env" value="PSG"><span><strong>PSG</strong><small>B2B portal</small></span></label></div></label>
+          <label class="field">Stored procedure template<input id="flag-config-sp-input" class="mono-input" type="text" value="CALL up_dba_insert('FEATURE_FLAG', 'ff.partner.feature-name.enabled', '{value}', '{desc}', '{ENV}', '{LAST_UPDATE_BY}');"></label>
+          <button class="button button-primary full-width" id="generate-flag-config-button" type="button">Suggest key and config</button>
+          <div id="flag-config-error" class="inline-error hidden" role="alert"></div>
+          <div id="flag-config-result" class="ai-result hidden"></div>
+          <section id="flag-config-command-section" class="command-result-section hidden">
+            <div class="detail-heading"><h3>Repository command</h3><button class="copy-small" id="copy-flag-config-command-button" type="button">Copy command</button></div>
+            <p class="muted">Run this PowerShell command from the repository root.</p>
+            <pre id="flag-config-command" class="ai-result"></pre>
+          </section>
+        </section>
+      </section>
+
+      <section class="tab-panel" id="tab-settings">
+        <section class="section-heading"><div><p class="eyebrow">PREFERENCES</p><h1>Settings</h1></div></section>
+        <div class="settings-sub-tabs" role="tablist"><button class="sub-tab active" data-settings-tab="git" type="button">Git</button><button class="sub-tab" data-settings-tab="ai" type="button">AI Provider</button><button class="sub-tab" data-settings-tab="privacy" type="button">Privacy & Audit</button><button class="sub-tab" data-settings-tab="appearance" type="button">Appearance</button></div>
+        <section id="settings-card" class="workspace-card settings-card">
+          <div class="settings-section" data-settings-panel="git"><h2>Git conventions</h2>
+            <label class="field">Default branch type<select id="setting-git-type"><option value="feature">feature</option><option value="fix">fix</option><option value="hotfix">hotfix</option><option value="refactor">refactor</option><option value="chore">chore</option><option value="docs">docs</option><option value="test">test</option></select></label>
+            <label class="field">Branch template<input id="setting-branch-template" type="text" maxlength="160"></label>
+            <p class="help-text">Available placeholders: {type}, {issueKey}, {summary}, {scope}</p>
+            <label class="field">Commit message template<input id="setting-commit-template" type="text" maxlength="200"></label>
+            <p class="help-text">Example: feat({scope}): [{issueKey}] - {summary}</p>
+            <label class="field">Maximum summary slug length<input id="setting-max-length" type="number" min="20" max="120"></label>
+          </div>
+          <div class="settings-section hidden" data-settings-panel="ai"><h2>AI provider</h2>
+            <label class="field">Provider<select id="setting-ai-provider"><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="gemini">Google Gemini</option></select></label>
+            <label class="field">Model<input id="setting-ai-model" list="ai-model-options" placeholder="Enter or select a model ID"><datalist id="ai-model-options"></datalist></label>
+            <p class="help-text">Suggestions are provided; you can enter another model ID supported by your provider.</p>
+            <label class="field">API key<input id="setting-ai-key" type="password" autocomplete="off" placeholder="Paste your provider API key"></label>
+            <button class="button button-secondary" id="test-ai-connection-button" type="button">Test connection</button>
+            <span id="ai-connection-status" class="save-status" aria-live="polite"></span>
+            <label class="field">Temperature <span id="setting-temperature-value">0.2</span><input id="setting-ai-temperature" type="range" min="0" max="1" step="0.1" value="0.2"></label>
+            <p class="help-text">Lower values produce more consistent and deterministic wording. Higher values produce more variation and creativity. For professional engineering output, keep it around 0.1–0.3.</p>
+            <p class="security-note">Your API key is stored in this browser's local extension storage and sent directly to the selected AI provider when you generate a response. It is not sent to Jira or a Nex backend. Do not use this on a shared or untrusted Chrome profile.</p>
+          </div>
+          <div class="settings-section hidden" data-settings-panel="privacy"><h2>Privacy & audit</h2>
+            <label class="field">AI data mode<select id="setting-privacy-mode"><option value="redact">Redact sensitive data</option><option value="full">Send selected context as-is</option></select></label>
+            <label class="field"><span><input id="setting-include-description" type="checkbox" checked> Include description</span></label>
+            <label class="field"><span><input id="setting-include-comments" type="checkbox"> Include comments</span></label>
+            <label class="field"><span><input id="setting-include-custom-fields" type="checkbox"> Include custom fields</span></label>
+            <label class="field"><span><input id="setting-mask-issue-key" type="checkbox"> Mask Jira issue keys</span></label>
+            <label class="field"><span><input id="setting-mask-users" type="checkbox" checked> Mask user names</span></label>
+            <label class="field"><span><input id="setting-audit-enabled" type="checkbox" checked> Store AI activity audit log</span></label>
+            <label class="field">Audit retention (days)<input id="setting-audit-retention" type="number" min="1" max="365" value="30"></label>
+            <button class="button button-secondary" id="copy-audit-button" type="button">Copy AI audit log</button>
+            <button class="button button-secondary" id="clear-audit-button" type="button">Clear AI audit log</button>
+            <span id="audit-status" class="save-status" aria-live="polite"></span>
+          </div>
+          <div class="settings-section hidden" data-settings-panel="appearance"><h2>Appearance</h2>
+            <label class="field">Theme<select id="setting-theme"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+          </div>
+          <div class="settings-actions"><button class="button button-primary" id="save-settings-button" type="button">Save settings</button><span id="settings-status" class="save-status" aria-live="polite"></span></div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="footer"><span><span class="status-dot"></span> Local browser integration</span><span>v0.2.0</span></footer>
+  </div>
+  <script type="module" src="./sidepanel.js"></script>
+</body>
+</html>

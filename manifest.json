@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "Sindri Dev Assistant",
+  "version": "1.0.0",
+  "description": "Jira context, Git workflow and AI-assisted developer workspace.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage",
+    "sidePanel",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://api.openai.com/*",
+    "https://api.anthropic.com/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "src/sidepanel/sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.atlassian.net/jira/browse/*"
+      ],
+      "js": [
+        "src/content/jira/jira-dom-parser.js",
+        "src/content/jira/jira-content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Open Sindri Dev Assistant",
+    "default_icon": {
+      "16": "src/assets/sindri-16.png",
+      "32": "src/assets/sindri-32.png",
+      "48": "src/assets/sindri-48.png",
+      "128": "src/assets/sindri-128.png"
+    },
+    "icons": {
+      "16": "src/assets/sindri-16.png",
+      "32": "src/assets/sindri-32.png",
+      "48": "src/assets/sindri-48.png",
+      "128": "src/assets/sindri-128.png"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com"
+  }
+}
