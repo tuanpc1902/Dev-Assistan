@@ -27,6 +27,19 @@ function buildBrandName(issueKey, summary) {
   return `${issueKey}-${name}`;
 }
 
+function resolveBrandName(issueKey, summary, override) {
+  if (!String(override || '').trim()) return buildBrandName(issueKey, summary);
+
+  let candidate = String(override).trim();
+  const prefix = `${issueKey}-`;
+  if (candidate.toLowerCase().startsWith(prefix.toLowerCase())) candidate = candidate.slice(prefix.length);
+  const segments = slugify(candidate).split('-').filter(Boolean);
+  if (segments.length < 2 || segments.length > 5) {
+    throw new Error('Brand name must contain 2–5 descriptive kebab-case segments.');
+  }
+  return `${issueKey}-${segments.join('-')}`;
+}
+
 function safeBranch(value) {
   const parts = String(value || '')
     .replace(/[^a-zA-Z0-9/_-]/g, '-')
@@ -64,7 +77,7 @@ export const GitCommandService = {
     const maxLength = Math.max(20, Math.min(120, Number(settings.maxSummaryLength) || 72));
     const summarySlug = slugify(issue.summary).slice(0, maxLength).replace(/-+$/g, '');
     const issueKey = String(issue.key).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-    const brandName = buildBrandName(issueKey, issue.summary);
+    const brandName = resolveBrandName(issueKey, issue.summary, overrides.brandName);
     const rawScope = overrides.scope || issue.components?.[0] || '';
     const scope = slugify(rawScope).slice(0, 40).replace(/-+$/g, '');
     if (String(settings.commitTemplate || '').includes('{scope}') && !scope) {

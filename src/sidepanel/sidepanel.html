@@ -62,16 +62,20 @@
           <div class="context-strip"><strong id="git-issue-key">ISSUE-KEY</strong><span id="git-issue-summary"></span></div>
           <div class="form-grid"><label class="field">Commit type<select id="git-type"><option value="feature">feature</option><option value="fix">fix</option><option value="hotfix">hotfix</option><option value="refactor">refactor</option><option value="chore">chore</option><option value="docs">docs</option><option value="test">test</option></select></label><label class="field">Component / scope<input id="git-scope" type="text" maxlength="40" placeholder="e.g. auth"><small class="help-text">Required when the commit template includes {scope}; defaults from the first Jira component.</small></label></div>
           <label class="field">Shell target<select id="git-shell"><option value="powershell">PowerShell</option><option value="bash">Bash / zsh</option><option value="cmd">Windows CMD</option></select></label>
+          <button class="button button-secondary full-width" id="generate-brand-name-ai-button" type="button">Generate brand name with AI</button>
           <div id="git-safety-warning" class="inline-error hidden" role="alert"></div>
           <button class="button button-primary full-width" id="generate-git-button" type="button">Generate commands</button>
           <div id="git-results" class="command-list hidden">
-            <div class="command-item"><div class="command-label">Brand name · generated locally</div><code id="git-brand-name"></code><button class="copy-small" data-copy="git-brand-name" type="button">Copy</button></div>
-            <div class="command-item"><div class="command-label">Branch name</div><code id="git-branch"></code><button class="copy-small" data-copy="git-branch" type="button">Copy</button></div>
-            <div class="command-item"><div class="command-label">Create branch</div><code id="git-checkout"></code><button class="copy-small" data-copy="git-checkout" type="button">Copy</button></div>
-            <div class="command-item"><div class="command-label">Commit message</div><code id="git-commit"></code><button class="copy-small" data-copy="git-commit" type="button">Copy</button></div>
-            <div class="command-item"><div class="command-label">Commit command</div><code id="git-commit-command"></code><button class="copy-small" data-copy="git-commit-command" type="button">Copy</button></div>
-            <div class="command-item"><div class="command-label">Push branch</div><code id="git-push"></code><button class="copy-small" data-copy="git-push" type="button">Copy</button></div>
-            <button class="button button-secondary full-width" id="copy-all-git-button" type="button">Copy all commands</button>
+            <div class="command-item"><div class="command-label">AI generation status</div><code id="git-brand-name-status" aria-live="polite"></code></div>
+            <div id="git-command-results" class="command-results hidden">
+              <div class="command-item"><div class="command-label">Brand name</div><code id="git-brand-name"></code><button class="copy-small" data-copy="git-brand-name" type="button">Copy</button></div>
+              <div class="command-item"><div class="command-label">Branch name</div><code id="git-branch"></code><button class="copy-small" data-copy="git-branch" type="button">Copy</button></div>
+              <div class="command-item"><div class="command-label">Create branch</div><code id="git-checkout"></code><button class="copy-small" data-copy="git-checkout" type="button">Copy</button></div>
+              <div class="command-item"><div class="command-label">Commit message</div><code id="git-commit"></code><button class="copy-small" data-copy="git-commit" type="button">Copy</button></div>
+              <div class="command-item"><div class="command-label">Commit command</div><code id="git-commit-command"></code><button class="copy-small" data-copy="git-commit-command" type="button">Copy</button></div>
+              <div class="command-item"><div class="command-label">Push branch</div><code id="git-push"></code><button class="copy-small" data-copy="git-push" type="button">Copy</button></div>
+              <button class="button button-secondary full-width" id="copy-all-git-button" type="button">Copy all commands</button>
+            </div>
           </div>
         </section>
       </section>

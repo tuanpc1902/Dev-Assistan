@@ -111,6 +111,7 @@ main { width: 100%; max-width: 820px; margin: 0 auto; padding: 24px 20px 32px; f
 .field-input { display: block; width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 8px; outline: none; background: var(--surface); color: var(--text); font: inherit; font-size: 11px; line-height: 1.55; resize: vertical; }
 .field-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .command-list { display: grid; gap: 10px; margin-top: 18px; }
+.command-results { display: grid; gap: 10px; }
 .command-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 8px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-muted); }
 .command-label { grid-column: 1 / -1; color: var(--text-muted); font-size: 9px; font-weight: 750; text-transform: uppercase; letter-spacing: .5px; }
 .command-item code { min-width: 0; color: var(--text); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
