@@ -15,7 +15,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     // Forward the normalized context to extension pages (for example, Side Panel).
     chrome.runtime.sendMessage({
       type: MESSAGE_TYPES.JIRA_CONTEXT_UPDATED,
-      payload: message.payload
+      payload: message.payload,
+      tabId: sender.tab.id
     }).catch(() => {
       // No extension page is open. The next Side Panel open requests the current context.
     });
@@ -42,29 +43,30 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 async function getActiveIssue() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id || !isSupportedJiraUrl(tab.url)) {
-    return { ok: false, reason: 'NOT_JIRA_ISSUE' };
+    return { ok: false, reason: 'NOT_JIRA_ISSUE', tabId: tab?.id ?? null };
   }
 
   try {
     const response = await chrome.tabs.sendMessage(tab.id, {
       type: MESSAGE_TYPES.GET_JIRA_CONTEXT
     });
-    return response?.ok ? response : { ok: false, reason: 'CONTEXT_NOT_READY' };
+    return response?.ok ? { ...response, tabId: tab.id } : { ok: false, reason: 'CONTEXT_NOT_READY', tabId: tab.id };
   } catch {
-    return { ok: false, reason: 'CONTENT_SCRIPT_UNAVAILABLE' };
+    return { ok: false, reason: 'CONTENT_SCRIPT_UNAVAILABLE', tabId: tab.id };
   }
 }
 
 async function refreshActiveIssue() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id || !isSupportedJiraUrl(tab.url)) {
-    return { ok: false, reason: 'NOT_JIRA_ISSUE' };
+    return { ok: false, reason: 'NOT_JIRA_ISSUE', tabId: tab?.id ?? null };
   }
 
   try {
-    return await chrome.tabs.sendMessage(tab.id, { type: MESSAGE_TYPES.REFRESH_JIRA_CONTEXT });
+    const response = await chrome.tabs.sendMessage(tab.id, { type: MESSAGE_TYPES.REFRESH_JIRA_CONTEXT });
+    return { ...response, tabId: tab.id };
   } catch {
-    return { ok: false, reason: 'CONTENT_SCRIPT_UNAVAILABLE' };
+    return { ok: false, reason: 'CONTENT_SCRIPT_UNAVAILABLE', tabId: tab.id };
   }
 }
 

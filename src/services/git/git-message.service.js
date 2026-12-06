@@ -1,4 +1,6 @@
 import { slugify } from '../../utils/format.util.js';
+
+// Legacy commit-preview formatter. The active Git Assistant uses GitCommandService.
 const BRANCH_TYPES = Object.freeze({ feature: 'feat', hotfix: 'hotfix' });
 export const GitMessageService = Object.freeze({
   build(issue, options = {}) {
@@ -11,6 +13,6 @@ export const GitMessageService = Object.freeze({
     const issueKey = String(issue.key).toUpperCase();
     const summary = String(issue.summary).replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
     const slug = slugify(summary).slice(0, 64).replace(/-+$/g, '') || 'work';
-    return { branchType, messageType, component, branch: `${branchType}/${issueKey}-${slug}`, message: `${messageType}(${component}): [${issueKey}] - ${summary}` };
+    return { branchType, messageType, component, branch: `${branchType}/${issueKey}-${slug}`, message: `${messageType}(${component}): [${issueKey}] ${summary}` };
   }
 });

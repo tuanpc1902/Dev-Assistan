@@ -8,8 +8,8 @@ export const STORAGE_KEYS = Object.freeze({
 
 export const DEFAULTS = Object.freeze({
   git: {
-    branchTemplate: 'feature/{issueKey}-{summary}',
-    commitTemplate: 'feat({issueKey}): {summary}',
+    branchTemplate: '{type}/{brandName}',
+    commitTemplate: '{commitType}({scope}): [{issueKey}] {summary}',
     defaultType: 'feature',
     maxSummaryLength: 72
   },

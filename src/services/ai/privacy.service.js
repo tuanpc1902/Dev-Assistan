@@ -1,15 +1,23 @@
 const SECRET_PATTERNS = [
-  /\b(?:sk|ghp|glpat)-[A-Za-z0-9_-]{12,}\b/g,
-  /\b(?:api[_-]?key|token|secret|password)\s*[:=]\s*[^\s,;]+/gi,
-  /https?:\/\/[^\s]+\.(?:internal|corp|local)(?:\/[^\s]*)?/gi
+  /\b(?:sk-(?:proj-|ant-api\d+-)?[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{30,}|AKIA[0-9A-Z]{16})\b/gi,
+  /\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi,
+  /\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|token|secret|password)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi,
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{8,}\b/g,
+  /-----BEGIN(?: [A-Z0-9]+)* PRIVATE KEY-----[\s\S]*?-----END(?: [A-Z0-9]+)* PRIVATE KEY-----/gi,
+  /https?:\/\/[^/\s:@]+:[^/\s@]+@[^\s]+/gi,
+  /https?:\/\/(?:(?:localhost|\[::1\]|127(?:\.\d{1,3}){3}|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})\b|[a-z0-9.-]+\.(?:internal|corp|local|test|lan|intranet))(?::\d+)?(?:\/[^\s]*)?/gi
 ];
 
 function redact(value) {
   return String(value || '')
     .replace(/\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]')
     .replace(SECRET_PATTERNS[0], '[REDACTED_TOKEN]')
-    .replace(SECRET_PATTERNS[1], '[REDACTED_SECRET]')
-    .replace(SECRET_PATTERNS[2], '[REDACTED_INTERNAL_URL]');
+    .replace(SECRET_PATTERNS[1], 'Bearer [REDACTED_TOKEN]')
+    .replace(SECRET_PATTERNS[2], '[REDACTED_SECRET]')
+    .replace(SECRET_PATTERNS[3], '[REDACTED_TOKEN]')
+    .replace(SECRET_PATTERNS[4], '[REDACTED_PRIVATE_KEY]')
+    .replace(SECRET_PATTERNS[5], '[REDACTED_URL_CREDENTIALS]')
+    .replace(SECRET_PATTERNS[6], '[REDACTED_INTERNAL_URL]');
 }
 
 function maskIssueKey(value) {

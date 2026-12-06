@@ -13,7 +13,7 @@
   let observer = null;
 
   function extractAndPublish(force = false) {
-    const nextContext = window.NexJiraDomParser?.parseIssue();
+    const nextContext = window.SindriJiraDomParser?.parseIssue();
     if (!nextContext) {
       currentContext = null;
       lastSignature = '';

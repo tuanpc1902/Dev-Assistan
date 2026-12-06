@@ -14,10 +14,11 @@ globalThis.chrome = {
 await import('../../src/core/constants.js');
 
 test('generates branch and commands from Jira issue', async () => {
-  const result = await GitCommandService.generate({ key: 'PSD-123', summary: 'Add OTP validation' });
-  assert.equal(result.branch, 'feature/PSD-123-add-otp-validation');
+  const result = await GitCommandService.generate({ key: 'PSD-123', summary: 'Add OTP validation', components: ['partner-login'] });
+  assert.equal(result.brandName, 'PSD-123-otp-validation');
+  assert.equal(result.branch, 'feature/PSD-123-otp-validation');
   assert.match(result.checkout, /^git switch -c/);
-  assert.match(result.commit, /^feat\(PSD-123\): Add OTP validation$/);
+  assert.equal(result.commit, 'feat(partner-login): [PSD-123] Add OTP validation');
   assert.match(result.push, /^git push -u origin/);
 });
 

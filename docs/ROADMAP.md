@@ -1,4 +1,4 @@
-# Nex Dev Assistant Roadmap
+# Sindri Dev Assistant Roadmap
 
 ## v0.1.0 — Jira Context Foundation
 - [x] Manifest V3 and Chrome Side Panel

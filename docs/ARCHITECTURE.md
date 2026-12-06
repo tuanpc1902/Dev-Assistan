@@ -1,4 +1,4 @@
-# Architecture — Nex Dev Assistant
+# Architecture — Sindri Dev Assistant
 
 ## Goals
 
@@ -53,7 +53,8 @@ No AI request is made until the user clicks Generate. Jira context can contain c
 
 - No Jira cookie access or storage.
 - No Jira API token or Basic authentication.
-- AI API keys are stored in `chrome.storage.local`; this is local profile storage, not an encrypted secret vault.
+- AI API keys are stored in `chrome.storage.session` and cleared when the extension reloads or Chrome closes; ordinary preferences remain in `chrome.storage.local`.
+- Privacy redaction is pattern-based and best-effort; users must review data before sending it to a provider.
 - Provider API keys and Jira context are sent only to the selected AI provider when the user initiates generation.
 - No remote executable scripts, `eval`, Git execution or Jira write operations.
 

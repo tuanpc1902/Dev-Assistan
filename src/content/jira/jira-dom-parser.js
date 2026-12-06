@@ -206,5 +206,5 @@
     };
   }
 
-  global.NexJiraDomParser = Object.freeze({ extractIssueKey, parseIssue });
+  global.SindriJiraDomParser = Object.freeze({ extractIssueKey, parseIssue });
 })(window);

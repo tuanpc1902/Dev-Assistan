@@ -60,11 +60,12 @@
         <section class="state-card compact-state" id="git-empty"><div class="state-icon">⌘</div><div><h2>Jira context required</h2><p>Open a Jira issue first. Generated commands will use its key and summary.</p></div></section>
         <section id="git-workspace" class="workspace-card hidden">
           <div class="context-strip"><strong id="git-issue-key">ISSUE-KEY</strong><span id="git-issue-summary"></span></div>
-          <div class="form-grid"><label class="field">Commit type<select id="git-type"><option value="feature">feature</option><option value="fix">fix</option><option value="hotfix">hotfix</option><option value="refactor">refactor</option><option value="chore">chore</option><option value="docs">docs</option><option value="test">test</option></select></label><label class="field">Scope (optional)<input id="git-scope" type="text" maxlength="40" placeholder="e.g. auth, export"></label></div>
+          <div class="form-grid"><label class="field">Commit type<select id="git-type"><option value="feature">feature</option><option value="fix">fix</option><option value="hotfix">hotfix</option><option value="refactor">refactor</option><option value="chore">chore</option><option value="docs">docs</option><option value="test">test</option></select></label><label class="field">Component / scope<input id="git-scope" type="text" maxlength="40" placeholder="e.g. auth"><small class="help-text">Required when the commit template includes {scope}; defaults from the first Jira component.</small></label></div>
           <label class="field">Shell target<select id="git-shell"><option value="powershell">PowerShell</option><option value="bash">Bash / zsh</option><option value="cmd">Windows CMD</option></select></label>
           <div id="git-safety-warning" class="inline-error hidden" role="alert"></div>
           <button class="button button-primary full-width" id="generate-git-button" type="button">Generate commands</button>
           <div id="git-results" class="command-list hidden">
+            <div class="command-item"><div class="command-label">Brand name · generated locally</div><code id="git-brand-name"></code><button class="copy-small" data-copy="git-brand-name" type="button">Copy</button></div>
             <div class="command-item"><div class="command-label">Branch name</div><code id="git-branch"></code><button class="copy-small" data-copy="git-branch" type="button">Copy</button></div>
             <div class="command-item"><div class="command-label">Create branch</div><code id="git-checkout"></code><button class="copy-small" data-copy="git-checkout" type="button">Copy</button></div>
             <div class="command-item"><div class="command-label">Commit message</div><code id="git-commit"></code><button class="copy-small" data-copy="git-commit" type="button">Copy</button></div>
@@ -159,9 +160,9 @@
           <div class="settings-section" data-settings-panel="git"><h2>Git conventions</h2>
             <label class="field">Default branch type<select id="setting-git-type"><option value="feature">feature</option><option value="fix">fix</option><option value="hotfix">hotfix</option><option value="refactor">refactor</option><option value="chore">chore</option><option value="docs">docs</option><option value="test">test</option></select></label>
             <label class="field">Branch template<input id="setting-branch-template" type="text" maxlength="160"></label>
-            <p class="help-text">Available placeholders: {type}, {issueKey}, {summary}, {scope}</p>
+            <p class="help-text">Available placeholders: {type}, {issueKey}, {brandName}, {summary}, {scope}. The default uses the locally generated brand name.</p>
             <label class="field">Commit message template<input id="setting-commit-template" type="text" maxlength="200"></label>
-            <p class="help-text">Example: feat({scope}): [{issueKey}] - {summary}</p>
+            <p class="help-text">Available placeholders: {commitType}, {issueKey}, {brandName}, {summary}, {scope}. Example: {commitType}({scope}): [{issueKey}] {summary}</p>
             <label class="field">Maximum summary slug length<input id="setting-max-length" type="number" min="20" max="120"></label>
           </div>
           <div class="settings-section hidden" data-settings-panel="ai"><h2>AI provider</h2>
@@ -173,10 +174,11 @@
             <span id="ai-connection-status" class="save-status" aria-live="polite"></span>
             <label class="field">Temperature <span id="setting-temperature-value">0.2</span><input id="setting-ai-temperature" type="range" min="0" max="1" step="0.1" value="0.2"></label>
             <p class="help-text">Lower values produce more consistent and deterministic wording. Higher values produce more variation and creativity. For professional engineering output, keep it around 0.1–0.3.</p>
-            <p class="security-note">Your API key is stored in this browser's local extension storage and sent directly to the selected AI provider when you generate a response. It is not sent to Jira or a Nex backend. Do not use this on a shared or untrusted Chrome profile.</p>
+            <p class="security-note">Your API key is kept in extension session memory and cleared when the extension reloads or Chrome closes. It is sent directly to the selected AI provider when you generate a response. It is not sent to Jira or a Sindri service.</p>
           </div>
           <div class="settings-section hidden" data-settings-panel="privacy"><h2>Privacy & audit</h2>
             <label class="field">AI data mode<select id="setting-privacy-mode"><option value="redact">Redact sensitive data</option><option value="full">Send selected context as-is</option></select></label>
+            <p class="help-text">Redaction uses pattern matching and can miss secrets or identifying details. Review context before sending it to an AI provider.</p>
             <label class="field"><span><input id="setting-include-description" type="checkbox" checked> Include description</span></label>
             <label class="field"><span><input id="setting-include-comments" type="checkbox"> Include comments</span></label>
             <label class="field"><span><input id="setting-include-custom-fields" type="checkbox"> Include custom fields</span></label>

@@ -1,4 +1,4 @@
-# Nex Dev Assistant
+# Sindri Dev Assistant
 
 Chrome Extension (Manifest V3) for Jira issue context, Git command generation and AI-assisted engineering workflows.
 
@@ -14,11 +14,12 @@ Chrome Extension (Manifest V3) for Jira issue context, Git command generation an
 
 ### Git Assistant
 - Generates branch names from Jira Issue Key and Summary.
+- Generates a short Jira-key-prefixed `brand_name` locally from the issue summary, without an AI provider; the same value is used in the default branch name.
 - Generates commit messages and copy-ready checkout, commit and push commands.
 - Supports feature, fix, hotfix, refactor, chore, docs and test types.
 - Supports configurable branch/commit templates and summary slug length.
 - Supports optional scope through `{scope}` in a custom template.
-- Sanitizes generated branch names and shell-quotes generated command arguments.
+- Sanitizes generated branch names and quotes generated PowerShell/Bash arguments. Windows CMD generation refuses commit text containing quotes, `%`, `!`, `^` or control characters instead of emitting a potentially unsafe command.
 
 ### AI Assistant
 - Supports OpenAI, Anthropic and Google Gemini API providers.
@@ -31,7 +32,7 @@ Chrome Extension (Manifest V3) for Jira issue context, Git command generation an
 - Configurable Git conventions.
 - Configurable AI provider, model, API key and temperature.
 - Light, dark and system appearance modes.
-- Settings stored in `chrome.storage.local`.
+- Preferences stored in `chrome.storage.local`; provider API keys are held in `chrome.storage.session` and cleared when the extension reloads or Chrome closes.
 
 ## Requirements
 - Google Chrome 116 or newer.
@@ -44,9 +45,9 @@ Chrome Extension (Manifest V3) for Jira issue context, Git command generation an
 2. Open `chrome://extensions`.
 3. Enable **Developer mode**.
 4. Select **Load unpacked**.
-5. Choose the `nex-dev-assistant` folder containing `manifest.json`.
+5. Choose the `sindri-dev-assistant` folder containing `manifest.json`.
 6. Open or reload a Jira issue tab.
-7. Click the Nex Dev Assistant extension icon to open Side Panel.
+7. Click the Sindri Dev Assistant extension icon to open Side Panel.
 
 After modifying source files, click **Reload** on `chrome://extensions`, then reload the Jira tab so Chrome injects the updated content script.
 
@@ -71,9 +72,9 @@ After modifying source files, click **Reload** on `chrome://extensions`, then re
 - Add optional developer context and generate a response.
 
 ### Settings tab
-- Branch template placeholders: `{type}`, `{issueKey}`, `{summary}`, `{scope}`.
-- Commit template placeholders: `{type}`, `{issueKey}`, `{summary}`, `{scope}`.
-- AI key is stored in the current Chrome profile's local extension storage. It is sent directly to the chosen AI provider when a generation request is made. It is not sent to Jira or a Nex backend.
+- Branch template placeholders: `{type}`, `{issueKey}`, `{brandName}`, `{summary}`, `{scope}`.
+- Commit template placeholders: `{commitType}`, `{issueKey}`, `{brandName}`, `{summary}`, `{scope}`. The default format is `{commitType}({scope}): [{issueKey}] {summary}`; `feature` maps to `feat`.
+- AI key is kept in extension session memory and sent directly to the chosen AI provider when a generation request is made. It is cleared when the extension reloads or Chrome closes; it is not sent to Jira or a Sindri service.
 
 ## Security and privacy model
 - The extension reads rendered Jira DOM only.
@@ -82,7 +83,8 @@ After modifying source files, click **Reload** on `chrome://extensions`, then re
 - It does not modify Jira issues, transition workflow states or post comments.
 - AI prompts are sent directly from the extension to the selected AI provider only after the user clicks Generate.
 - Jira issue descriptions and additional context may contain confidential company information. Review your organization's AI/data policy before sending issue context to an external provider.
-- API keys in `chrome.storage.local` are not encrypted with a user-managed secret. Use only on a trusted, personal Chrome profile and remove the key if the device/profile is shared.
+- Redaction is pattern-based and cannot guarantee that every secret or identifying detail is removed. Review the prompt context before sending it.
+- API keys use `chrome.storage.session`, which keeps them in memory rather than persisting them to disk. The key is still available to the extension while active; clear it before sharing an unlocked browser session.
 - Git commands are generated as text only; the extension never runs shell commands.
 
 ## Automated tests
@@ -96,7 +98,7 @@ The test suite covers utility functions, prompt construction and Git command gen
 ## Project structure
 
 ```text
-nex-dev-assistant/
+sindri-dev-assistant/
 ├── manifest.json
 ├── src/
 │   ├── background/
