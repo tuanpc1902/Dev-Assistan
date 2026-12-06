@@ -147,11 +147,12 @@
   function readDevelopment(doc) {
     const heading = [...doc.querySelectorAll('h1, h2, h3, h4, [role="heading"]')]
       .find(node => normalize(node.innerText || node.textContent).toLowerCase() === 'development');
-    const root = heading?.closest('section, [data-testid*="development"]') || heading?.parentElement?.parentElement || doc;
+    if (!heading) return { commits: [], mergeRequests: [], builds: [] };
+    const root = heading.closest('section, [data-testid*="development"]') || heading.parentElement?.parentElement || heading;
     const entries = [...root.querySelectorAll('a, [role="link"], li')]
       .map(node => ({
         text: normalize(node.innerText || node.textContent),
-        url: node.href || node.getAttribute('href') || '',
+        url: safeHttpsUrl(node.href || node.getAttribute('href') || ''),
         author: normalize(node.querySelector('[data-testid*="author"], [data-testid*="user"]')?.innerText || ''),
         date: normalize(node.querySelector('time')?.getAttribute('datetime') || node.querySelector('time')?.innerText || ''),
         status: normalize(node.querySelector('[data-testid*="status"], [data-testid*="state"]')?.innerText || '')
@@ -166,6 +167,15 @@
       if (target && !target.some(existing => existing.text === item.text && existing.url === item.url)) target.push(item);
     }
     return result;
+  }
+
+  function safeHttpsUrl(value) {
+    try {
+      const url = new URL(value, global.location.href);
+      return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+    } catch {
+      return '';
+    }
   }
 
   function parseIssue(doc = global.document, url = global.location.href) {

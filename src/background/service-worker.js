@@ -11,7 +11,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
 
-  if (message.type === MESSAGE_TYPES.JIRA_ISSUE_UPDATED) {
+  if (message.type === MESSAGE_TYPES.JIRA_ISSUE_UPDATED && isTrustedJiraUpdate(message, sender)) {
     // Forward the normalized context to extension pages (for example, Side Panel).
     chrome.runtime.sendMessage({
       type: MESSAGE_TYPES.JIRA_CONTEXT_UPDATED,
@@ -62,38 +62,10 @@ async function refreshActiveIssue() {
   }
 
   try {
-    await chrome.tabs.reload(tab.id);
-    await waitForTabComplete(tab.id);
-    for (let attempt = 0; attempt < 6; attempt += 1) {
-      await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 700 : 400));
-      try {
-        const response = await chrome.tabs.sendMessage(tab.id, { type: MESSAGE_TYPES.GET_JIRA_CONTEXT });
-        if (response?.ok) return response;
-      } catch {
-        // The content script may still be initializing after the reload.
-      }
-    }
-    return { ok: false, reason: 'REFRESH_FAILED' };
+    return await chrome.tabs.sendMessage(tab.id, { type: MESSAGE_TYPES.REFRESH_JIRA_CONTEXT });
   } catch {
     return { ok: false, reason: 'CONTENT_SCRIPT_UNAVAILABLE' };
   }
-}
-
-function waitForTabComplete(tabId) {
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      chrome.tabs.onUpdated.removeListener(listener);
-      resolve();
-    };
-    const listener = (updatedTabId, changeInfo) => {
-      if (updatedTabId === tabId && changeInfo.status === 'complete') finish();
-    };
-    chrome.tabs.onUpdated.addListener(listener);
-    setTimeout(finish, 10000);
-  });
 }
 
 function isSupportedJiraUrl(url = '') {
@@ -101,9 +73,22 @@ function isSupportedJiraUrl(url = '') {
     const parsedUrl = new URL(url);
     return parsedUrl.protocol === 'https:'
       && parsedUrl.hostname.endsWith('.atlassian.net')
-      && /^\/jira\/browse\/[^/]+/.test(parsedUrl.pathname);
+      && /^\/(?:jira\/)?browse\/[A-Z][A-Z0-9_]+-\d+(?:\/|$)/i.test(parsedUrl.pathname);
   } catch {
     return false;
   }
+}
+
+function isTrustedJiraUpdate(message, sender) {
+  const issue = message.payload;
+  if (!sender.tab?.id || !isSupportedJiraUrl(sender.url || sender.tab.url)) return false;
+  if (!issue || typeof issue !== 'object' || !/^[A-Z][A-Z0-9_]+-\d+$/i.test(issue.key || '')) return false;
+  if (issue.source !== 'jira-dom' || typeof issue.summary !== 'string' || typeof issue.description !== 'string') return false;
+  try {
+    if (JSON.stringify(issue).length > 500_000) return false;
+  } catch {
+    return false;
+  }
+  return true;
 }
 

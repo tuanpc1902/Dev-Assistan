@@ -5,31 +5,51 @@ const SECRET_PATTERNS = [
 ];
 
 function redact(value) {
-  return String(value || '').replace(/\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]').replace(SECRET_PATTERNS[0], '[REDACTED_TOKEN]').replace(SECRET_PATTERNS[1], '[REDACTED_SECRET]').replace(SECRET_PATTERNS[2], '[REDACTED_INTERNAL_URL]');
+  return String(value || '')
+    .replace(/\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]')
+    .replace(SECRET_PATTERNS[0], '[REDACTED_TOKEN]')
+    .replace(SECRET_PATTERNS[1], '[REDACTED_SECRET]')
+    .replace(SECRET_PATTERNS[2], '[REDACTED_INTERNAL_URL]');
 }
 
 function maskIssueKey(value) {
-  return String(value || '').replace(/\b[A-Z][A-Z0-9]+-\d+\b/g, '[REDACTED_ISSUE_KEY]');
+  return String(value || '').replace(/\b[A-Z][A-Z0-9_]+-\d+\b/gi, '[REDACTED_ISSUE_KEY]');
 }
 
 function maskUser(value) {
-  return redact(value).replace(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2}\b/g, '[REDACTED_USER]');
+  return String(value || '').replace(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2}\b/g, '[REDACTED_USER]');
+}
+
+function sanitizeString(value, settings) {
+  let result = settings.mode === 'full' ? String(value || '') : redact(value);
+  if (settings.maskUsers) result = maskUser(result);
+  if (settings.maskIssueKey) result = maskIssueKey(result);
+  return result;
+}
+
+function sanitizeValue(value, settings) {
+  if (typeof value === 'string') return sanitizeString(value, settings);
+  if (Array.isArray(value)) return value.map(item => sanitizeValue(item, settings));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, sanitizeValue(item, settings)]));
+  }
+  return value;
 }
 
 export const PrivacyService = {
+  sanitizeText(value, settings = {}) {
+    return sanitizeString(value, settings);
+  },
+
   sanitizeIssue(issue, settings = {}) {
-    if (settings.mode === 'full' && !settings.maskIssueKey && !settings.maskUsers) return issue;
-    const sanitized = { ...issue };
-    const clean = value => settings.maskUsers ? maskUser(value) : redact(value);
-    for (const key of ['summary', 'status', 'issueType', 'priority', 'assignee', 'reporter', 'acceptanceCriteria']) sanitized[key] = clean(sanitized[key]);
-    sanitized.description = settings.includeDescription === false ? '' : redact(sanitized.description);
-    if (settings.maskIssueKey) {
-      sanitized.key = maskIssueKey(sanitized.key);
-      sanitized.summary = maskIssueKey(sanitized.summary);
-      sanitized.description = maskIssueKey(sanitized.description);
+    if (!issue || typeof issue !== 'object') return issue;
+    const sanitized = sanitizeValue(issue, settings);
+    if (settings.includeDescription === false) {
+      sanitized.description = '';
+      sanitized.descriptionHtml = '';
     }
-    sanitized.comments = settings.includeComments === false ? [] : (sanitized.comments || []).map(comment => ({ ...comment, author: clean(comment.author), body: redact(comment.body) }));
-    sanitized.customFields = settings.includeCustomFields === false ? [] : (sanitized.customFields || []).map(field => ({ name: redact(field.name), value: redact(field.value) }));
+    if (settings.includeComments === false) sanitized.comments = [];
+    if (settings.includeCustomFields === false) sanitized.customFields = [];
     return sanitized;
   }
 };

@@ -2,7 +2,6 @@ import { MESSAGE_TYPES } from '../shared/message-types.js';
 import { AI_MODELS, DEFAULTS } from '../core/constants.js';
 import { StorageService } from '../services/storage/storage.service.js';
 import { GitCommandService } from '../services/git/git-command.service.js';
-import { GitMessageService } from '../services/git/git-message.service.js';
 import { AIProvider } from '../services/ai/ai-provider.js';
 import { AIContextService } from '../services/ai/ai-context.service.js';
 import { PrivacyService } from '../services/ai/privacy.service.js';
@@ -34,8 +33,6 @@ initialize().catch((error) => {
 });
 
 
-let selectedRepository = '';
-let repositoryInfo = null;
 function renderChips(selector, values, emptyText) { const el=$(selector); el.replaceChildren(); if(!values.length){const n=document.createElement('span');n.className='muted';n.textContent=emptyText;el.append(n);return;} for(const value of values){const n=document.createElement('span');n.className='label-chip';n.textContent=value;el.append(n);} }
 
 function renderAiText(element, text) {
@@ -127,26 +124,6 @@ function renderWorkflow(issue) {
   const next = checks.find(([, done]) => !done);
   $('#workflow-next').textContent = next ? `Next: ${next[0]}` : 'Ready for merge';
 }
-function updateGitMessagePreview(){if(!currentIssue)return;try{const v=GitMessageService.build(currentIssue,{branchType:$('#git-branch-type').value,component:$('#git-component').value||'component'});$('#git-message-preview').textContent=v.message;}catch{$('#git-message-preview').textContent='feat(component): [ISSUE-KEY] Summary';}}
-async function gitHostRequest(action,payload={}){const response=await chrome.runtime.sendMessage({type:MESSAGE_TYPES.GIT_HOST_REQUEST,payload:{action,...payload}});if(!response?.ok)throw new Error(response?.error||'Native Git Host request failed.');return response.payload;}
-async function selectLocalRepository(){const b=$('#select-repository-button');b.disabled=true;b.textContent='Opening folder picker…';try{const result=await gitHostRequest('selectRepository');if(result.cancelled)return;selectedRepository=result.path;$('#git-repository-path').textContent=selectedRepository;await refreshLocalRepository();}catch(e){$('#git-control-status').textContent=e.message;$('#git-host-status').textContent='Unavailable';}finally{b.disabled=false;b.textContent='Choose local repository';}}
-async function refreshLocalRepository(){if(!selectedRepository)return;const info=await gitHostRequest('inspectRepository',{repoPath:selectedRepository});repositoryInfo=info;$('#git-host-status').textContent='Connected';$('#git-repository-path').textContent=`${info.path} · ${info.currentBranch||'detached'} · ${info.isClean?'clean':`${info.changedFiles} changed`}`;const select=$('#git-base-branch');select.replaceChildren();for(const branch of info.baseBranches||[]){const o=document.createElement('option');o.value=branch;o.textContent=`origin/${branch}`;select.append(o);}if(!select.options.length){const o=document.createElement('option');o.value='';o.textContent='No remote branches found';select.append(o);}select.disabled=!select.value;$('#refresh-repository-button').disabled=false;$('#git-control-status').textContent=info.hasOrigin?(info.isClean?'Repository ready. Remote branches refreshed.':`Working tree has ${info.changedFiles} change(s); save changes before branching.`):'Remote origin is not configured.';updateCreateBranchAvailability();}
-function updateCreateBranchAvailability(){const valid=Boolean(currentIssue&&selectedRepository&&repositoryInfo?.hasOrigin&&repositoryInfo?.isClean&&$('#git-base-branch').value&&$('#git-component').value.trim());$('#create-local-branch-button').disabled=!valid;}
-async function createLocalBranch(){if(!currentIssue||!selectedRepository)return;const b=$('#create-local-branch-button');b.disabled=true;b.textContent='Fetching and creating…';$('#git-control-status').textContent='Fetching latest origin refs…';try{const generated=GitMessageService.build(currentIssue,{branchType:$('#git-branch-type').value,component:$('#git-component').value});const result=await gitHostRequest('createBranch',{repoPath:selectedRepository,branch:generated.branch,baseBranch:$('#git-base-branch').value});await refreshLocalRepository();$('#git-control-status').textContent=`${result.message} Commit message preview: ${generated.message}`;}catch(e){$('#git-control-status').textContent=e.message;}finally{b.textContent='Create branch in repository';updateCreateBranchAvailability();}}
-function bindGitControl(){
-  $('#select-repository-button').addEventListener('click',selectLocalRepository);
-  $('#refresh-repository-button').addEventListener('click',()=>refreshLocalRepository().catch(e=>$('#git-control-status').textContent=e.message));
-  $('#create-local-branch-button').addEventListener('click',createLocalBranch);
-  $('#copy-git-message-button').addEventListener('click', () => copyText($('#git-message-preview').textContent, $('#copy-git-message-button'), 'Copy message'));
-  ['git-branch-type','git-component','git-base-branch'].forEach(id=>{const el=$('#'+id);el.addEventListener('input',()=>{updateGitMessagePreview();updateCreateBranchAvailability();});el.addEventListener('change',()=>{updateGitMessagePreview();updateCreateBranchAvailability();});});
-  gitHostRequest('ping').then(()=>{
-    $('#git-host-status').textContent='Installed';
-  }).catch((error) => {
-    $('#git-host-status').textContent='Unavailable';
-    $('#git-control-status').textContent=error.message || 'Native Host is not installed. Run native-host\\install-native-host.ps1 and restart Chrome.';
-  });
-}
-
 async function initialize() {
   bindEvents();
   await loadSettings();
@@ -324,13 +301,9 @@ function renderIssue(issue) {
   const diagnosticContainer=$('#issue-diagnostics'); diagnosticContainer.replaceChildren();
   for(const [name,found] of Object.entries(issue.diagnostics?.fields||{})){const row=document.createElement('div');row.className='diagnostic-item';row.textContent=`${found?'✓':'–'} ${name}`;diagnosticContainer.append(row);}
   for(const field of (issue.customFields||[])){const row=document.createElement('div');row.className='diagnostic-item';row.textContent=`${field.name}: ${field.value}`;diagnosticContainer.append(row);}
-  if (!$('#git-component').value && issue.components?.length) {
-    $('#git-component').value = issue.components[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-  }
   if (!$('#git-scope').value && issue.components?.length) {
     $('#git-scope').value = issue.components[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
   }
-  updateGitMessagePreview(); updateCreateBranchAvailability();
   const extractedAt = issue.extractedAt ? new Date(issue.extractedAt).toLocaleTimeString() : 'unknown time';
   elements.extractionNote.textContent = `Source: Jira page DOM · Last extracted: ${extractedAt}`;
   $('#git-empty').classList.add('hidden'); $('#git-workspace').classList.remove('hidden');
@@ -428,8 +401,8 @@ async function generateAiResponse() {
     const prompt = AIContextService.buildPrompt({
       issue: safeIssue,
       task: $('#ai-task').value,
-      customTask: $('#ai-custom-task').value,
-      additionalContext: $('#ai-additional-context').value
+      customTask: PrivacyService.sanitizeText($('#ai-custom-task').value, privacySettings),
+      additionalContext: PrivacyService.sanitizeText($('#ai-additional-context').value, privacySettings)
     });
     let validationError = '';
     generatedAiText = '';
@@ -470,8 +443,8 @@ async function generateCodeAssistant() {
   if (!code) { error.textContent = 'Paste code or a relevant code excerpt first.'; error.classList.remove('hidden'); return; }
   showResponseSkeleton(resultSection, result); button.disabled = true; button.textContent = 'Analyzing…';
   try {
-    const safeCode = PrivacyService.sanitizeIssue({ description: code }, privacySettings).description;
-    const safeContext = PrivacyService.sanitizeIssue({ description: $('#code-context').value.trim() }, privacySettings).description;
+    const safeCode = PrivacyService.sanitizeText(code, privacySettings);
+    const safeContext = PrivacyService.sanitizeText($('#code-context').value.trim(), privacySettings);
     const task = $('#code-task').value;
     const taskInstructions = {
       'review-code': 'Review the code for correctness, security, error handling, maintainability, testability and likely defects. Rank findings by severity and cite exact constructs.',
@@ -518,8 +491,8 @@ async function reviewComment() {
       technical: 'Prioritize precise technical terminology, explicit constraints, and observable outcomes.',
       stakeholder: 'Use clear language suitable for both technical and non-technical stakeholders; avoid unexplained jargon.'
     }[preset] || 'Use a polished professional tone suitable for a code review.';
-    const safeComment = PrivacyService.sanitizeIssue({ description: comment }, privacySettings).description;
-    const safeContext = PrivacyService.sanitizeIssue({ description: context }, privacySettings).description;
+    const safeComment = PrivacyService.sanitizeText(comment, privacySettings);
+    const safeContext = PrivacyService.sanitizeText(context, privacySettings);
     const prompt = `Review the following engineering comment. Return exactly three sections: Revised comment, Key improvements, Tone. Preserve the original intent, do not invent facts, and make the language clear, professional and concise. Use a confident, formal and respectful tone with complete sentences; state the requested action and rationale directly without sounding curt, demanding or overly casual. ${presetGuidance} The Revised comment must be directly copy-pastable into a professional engineering discussion, without greetings, filler, code fences or meta commentary. Use the additional context only to improve wording and audience fit; do not invent facts.\n\nCOMMENT:\n${safeComment}\n\nADDITIONAL CONTEXT:\n${safeContext || '(none provided)'}`;
     const revised = await AIProvider.generate(prompt);
     await AuditService.record({ action: 'ai.review-comment', provider: ai.provider, issueKey: currentIssue?.key || null, mode: privacySettings.mode, included: { comment: true } });
@@ -580,14 +553,15 @@ function validateFlagConfigResponse(response, type, environmentValue, lastUpdate
   if (type === 'config-key') {
     const args = parsed[0];
     if (args[0] !== "'CONFIG'") return 'CONFIG must use type CONFIG.';
-    if (!/^'config\.[a-z0-9-]+\./i.test(args[1])) return 'CONFIG key must start with config.<scope>.';
-    if (!/^'[^']{0,100}'$/.test(args[3])) return 'CONFIG description must be quoted and no longer than 100 characters.';
+    if (!/^'config\.[a-z0-9-]+\.[a-z0-9-]+'$/i.test(args[1])) return 'CONFIG key must use config.<scope>.<description> with kebab-case segments.';
+    if (!/^(?:'(?:[^'\r\n]|'')*'|-?\d+(?:\.\d+)?|true|false|null)$/i.test(args[2])) return 'CONFIG value must be a single-line SQL string, number, boolean, or null.';
+    if (!/^'[^'\r\n]{0,100}'$/.test(args[3])) return 'CONFIG description must be quoted, single-line and no longer than 100 characters.';
   } else {
     const values = parsed.map((args) => args[2].replace(/^['"]|['"]$/g, '').toUpperCase());
     if (parsed.some((args) => args[0] !== "'FEATURE_FLAG'" || !/^'ff\.[a-z0-9-]+\.[a-z0-9-]+\.enabled'$/i.test(args[1]))) return 'FEATURE_FLAG key must use ff.<scope>.<feature>.enabled.';
     if (!values.includes('ON') || !values.includes('OFF')) return 'FEATURE_FLAG must contain ON and OFF values.';
     if (parsed[0][3] !== "''" && parsed[0][3] === parsed[1][3]) return 'ON and OFF descriptions must be different.';
-    if (parsed.some((args) => !/^'[^']{0,100}'$/.test(args[3]))) return 'FEATURE_FLAG descriptions must be quoted and no longer than 100 characters.';
+    if (parsed.some((args) => !/^'[^'\r\n]{0,100}'$/.test(args[3]))) return 'FEATURE_FLAG descriptions must be quoted, single-line and no longer than 100 characters.';
   }
   return '';
 }
@@ -629,8 +603,8 @@ async function generateFlagConfigSuggestion() {
   const valueHint = '';
   const environments = [...document.querySelectorAll('input[name="flag-config-env"]:checked')].map((input) => input.value);
   const environmentValue = environments.join(',');
-  const lastUpdateBy = currentIssue?.key || 'null';
-  const template = $('#flag-config-sp-input').value.trim();
+  const lastUpdateBy = privacySettings.maskIssueKey ? 'REDACTED' : (currentIssue?.key || 'null');
+  const template = PrivacyService.sanitizeText($('#flag-config-sp-input').value.trim(), privacySettings);
   const button = $('#generate-flag-config-button');
   const result = $('#flag-config-result');
   const error = $('#flag-config-error');
@@ -643,7 +617,7 @@ async function generateFlagConfigSuggestion() {
   button.disabled = true; button.textContent = 'Suggesting…';
   try {
     const ai = await StorageService.get('ai');
-    const safeRequest = PrivacyService.sanitizeIssue({ description: request }, privacySettings).description;
+    const safeRequest = PrivacyService.sanitizeText(request, privacySettings);
     const safeIssue = currentIssue ? PrivacyService.sanitizeIssue(currentIssue, privacySettings) : null;
     const issueContext = safeIssue ? [
       `Jira summary: ${safeIssue.summary || '(missing)'}`,

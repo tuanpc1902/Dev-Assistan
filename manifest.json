@@ -24,6 +24,7 @@
   "content_scripts": [
     {
       "matches": [
+        "https://*.atlassian.net/browse/*",
         "https://*.atlassian.net/jira/browse/*"
       ],
       "js": [

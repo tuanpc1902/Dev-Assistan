@@ -1,4 +1,4 @@
-# Technical Specification — Nex Dev Assistant v0.2.0
+# Technical Specification — Nex Dev Assistant v1.0.0
 
 ## 1. Product scope
 
